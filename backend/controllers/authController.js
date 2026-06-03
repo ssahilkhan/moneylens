@@ -1,3 +1,4 @@
+const fs = require('fs');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const admin = require('firebase-admin');
@@ -6,8 +7,14 @@ const { pool } = require('../config/database');
 if (!admin.apps.length) {
   const serviceAccountEnv = process.env.FIREBASE_SERVICE_ACCOUNT;
   if (serviceAccountEnv) {
+    let serviceAccount;
+    try {
+      serviceAccount = JSON.parse(serviceAccountEnv);
+    } catch {
+      serviceAccount = JSON.parse(fs.readFileSync(serviceAccountEnv, 'utf8'));
+    }
     admin.initializeApp({
-      credential: admin.credential.cert(JSON.parse(serviceAccountEnv)),
+      credential: admin.credential.cert(serviceAccount),
     });
   } else {
     admin.initializeApp({

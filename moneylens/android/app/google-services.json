@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "584999991716",
+    "project_id": "moneylens-sahil-c4167",
+    "storage_bucket": "moneylens-sahil-c4167.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:584999991716:android:d7b9602fb52e572cc72931",
+        "android_client_info": {
+          "package_name": "com.example.moneylens"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBVnEynaIV9DCJ3izjqU758BJVDE79GNqU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

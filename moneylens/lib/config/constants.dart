@@ -1,6 +1,6 @@
 class AppConstants {
   static const String appName = 'MoneyLens';
-  static const String apiBaseUrl = 'http://localhost:3000/api';
+  static const String apiBaseUrl = 'https://moneylens-web.onrender.com/api';
   static const String geminiApiKey = 'YOUR_GEMINI_API_KEY';
 
   static const List<String> expenseCategories = [

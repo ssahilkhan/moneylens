@@ -1,0 +1,7 @@
+# Sensitive
+Gemini api key.txt
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

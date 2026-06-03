@@ -29,13 +29,17 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'MoneyLens API is running' });
 });
 
+app.get('/', (req, res) => {
+  res.json({ message: 'MoneyLens API' });
+});
+
 app.use((err, req, res, next) => {
   console.error(err.stack);
   res.status(500).json({ error: 'Something went wrong!' });
 });
 
-initDb().then(() => {
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`MoneyLens API running on port ${PORT}`);
-  });
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`MoneyLens API running on port ${PORT}`);
 });
+
+initDb().catch(err => console.error('Database init failed:', err.message));

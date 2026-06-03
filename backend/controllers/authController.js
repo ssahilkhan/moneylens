@@ -4,9 +4,16 @@ const admin = require('firebase-admin');
 const { pool } = require('../config/database');
 
 if (!admin.apps.length) {
-  admin.initializeApp({
-    credential: admin.credential.applicationDefault(),
-  });
+  const serviceAccountEnv = process.env.FIREBASE_SERVICE_ACCOUNT;
+  if (serviceAccountEnv) {
+    admin.initializeApp({
+      credential: admin.credential.cert(JSON.parse(serviceAccountEnv)),
+    });
+  } else {
+    admin.initializeApp({
+      credential: admin.credential.applicationDefault(),
+    });
+  }
 }
 
 const register = async (req, res) => {

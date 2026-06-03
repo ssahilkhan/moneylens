@@ -1,6 +1,8 @@
 # Sensitive
 Gemini api key.txt
+firebase-service-account.json
 *.log
+.env
 
 # OS
 .DS_Store

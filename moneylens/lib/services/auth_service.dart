@@ -4,7 +4,9 @@ import '../models/user.dart';
 
 class AuthService {
   final ApiService _api = ApiService();
-  final GoogleSignIn _googleSignIn = GoogleSignIn();
+  final GoogleSignIn _googleSignIn = GoogleSignIn(
+    serverClientId: '584999991716-uaglqd21s85kdugp9jpoh6k1s0pite0b.apps.googleusercontent.com',
+  );
 
   Future<AppUser> register(String name, String email, String password) async {
     final res = await _api.post('/auth/register', {

@@ -12,7 +12,20 @@
           "package_name": "com.example.moneylens"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "584999991716-0tr9gn5rvr94i190gtg3s9ao4532qot5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.moneylens",
+            "certificate_hash": "17c25d65f74e1be57c00ce55b685d54cad0a0814"
+          }
+        },
+        {
+          "client_id": "584999991716-uaglqd21s85kdugp9jpoh6k1s0pite0b.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBVnEynaIV9DCJ3izjqU758BJVDE79GNqU"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "584999991716-uaglqd21s85kdugp9jpoh6k1s0pite0b.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

@@ -139,7 +139,7 @@ class SettingsScreen extends StatelessWidget {
                 icon: const Icon(Icons.logout, color: AppTheme.red),
                 label: const Text('Sign Out', style: TextStyle(color: AppTheme.red)),
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: AppTheme.red.withOpacity(0.3)),
+                  side: BorderSide(color: AppTheme.red.withOpacity(0.3)),
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),

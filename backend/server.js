@@ -10,6 +10,7 @@ const expenseRoutes = require('./routes/expenses');
 const goalRoutes = require('./routes/goals');
 const investmentRoutes = require('./routes/investments');
 const aiRoutes = require('./routes/ai');
+const tripRoutes = require('./routes/trips');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -24,6 +25,7 @@ app.use('/api/expenses', expenseRoutes);
 app.use('/api/goals', goalRoutes);
 app.use('/api/investments', investmentRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/api/trips', tripRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'MoneyLens API is running' });

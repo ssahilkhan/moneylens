@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/goal.dart';
 import '../services/goal_service.dart';
 import '../services/ai_service.dart';
+import '../services/notification_service.dart';
 
 class GoalProvider extends ChangeNotifier {
   final GoalService _goalService = GoalService();
@@ -20,6 +21,7 @@ class GoalProvider extends ChangeNotifier {
     notifyListeners();
     try {
       _goals = await _goalService.getGoals();
+      NotificationService().checkGoalDeadlines(_goals);
     } catch (_) {}
     _isLoading = false;
     notifyListeners();

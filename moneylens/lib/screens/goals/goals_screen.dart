@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme.dart';
@@ -7,8 +8,29 @@ import '../../widgets/glass_card.dart';
 import '../../widgets/circular_progress.dart';
 import 'add_goal_screen.dart';
 
-class GoalsScreen extends StatelessWidget {
+class GoalsScreen extends StatefulWidget {
   const GoalsScreen({super.key});
+
+  @override
+  State<GoalsScreen> createState() => _GoalsScreenState();
+}
+
+class _GoalsScreenState extends State<GoalsScreen> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -91,6 +113,7 @@ class GoalsScreen extends StatelessWidget {
     final progress = goal.targetAmount > 0
         ? (goal.currentAmount / goal.targetAmount)
         : 0.0;
+    final remaining = goal.remainingTime;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -133,13 +156,16 @@ class GoalsScreen extends StatelessWidget {
                       fontSize: 14,
                     ),
                   ),
-                  if (goal.deadline != null) ...[
+                  if (remaining.isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(
-                      '${goal.remainingMonths} months left',
-                      style: const TextStyle(
-                        color: AppTheme.textMuted,
+                      remaining,
+                      style: TextStyle(
+                        color: remaining == 'Deadline passed'
+                            ? AppTheme.red
+                            : AppTheme.electricBlue,
                         fontSize: 12,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
@@ -160,9 +186,21 @@ class GoalsScreen extends StatelessWidget {
                 ],
               ),
             ),
-            IconButton(
-              icon: const Icon(Icons.delete_outline, color: AppTheme.textMuted, size: 20),
-              onPressed: () => context.read<GoalProvider>().deleteGoal(goal.id!),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.edit_outlined, color: AppTheme.electricBlue, size: 20),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => AddGoalScreen(goal: goal)),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline, color: AppTheme.textMuted, size: 20),
+                  onPressed: () => context.read<GoalProvider>().deleteGoal(goal.id!),
+                ),
+              ],
             ),
           ],
         ),
@@ -171,55 +209,78 @@ class GoalsScreen extends StatelessWidget {
   }
 
   void _showGoalDetail(BuildContext context, Goal goal, double progress) {
-    final monthlyTarget = goal.remainingMonths > 0
-        ? (goal.targetAmount - goal.currentAmount) / goal.remainingMonths
-        : goal.targetAmount - goal.currentAmount;
+    final remaining = goal.remainingTime;
+    final dt = goal.deadlineDateTime;
 
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.all(24),
-        decoration: const BoxDecoration(
-          color: AppTheme.cardDark,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppTheme.textMuted,
-                borderRadius: BorderRadius.circular(2),
-              ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) {
+          Timer.periodic(const Duration(seconds: 1), (_) {
+            if (context.mounted) setModalState(() {});
+          });
+          final liveRemaining = goal.remainingTime;
+          return Container(
+            padding: const EdgeInsets.all(24),
+            decoration: const BoxDecoration(
+              color: AppTheme.cardDark,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
             ),
-            const SizedBox(height: 24),
-            CircularProgress(
-              progress: progress.clamp(0.0, 1.0),
-              size: 100,
-              strokeWidth: 8,
-              centerText: '${(progress * 100).toInt()}%',
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppTheme.textMuted,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                CircularProgress(
+                  progress: progress.clamp(0.0, 1.0),
+                  size: 100,
+                  strokeWidth: 8,
+                  centerText: '${(progress * 100).toInt()}%',
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  '${goal.emoji ?? '🎯'} ${goal.title}',
+                  style: const TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (liveRemaining.isNotEmpty)
+                  Text(
+                    liveRemaining,
+                    style: TextStyle(
+                      color: liveRemaining == 'Deadline passed'
+                          ? AppTheme.red
+                          : AppTheme.electricBlue,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                const SizedBox(height: 16),
+                _buildDetailRow('Target', '₹${goal.targetAmount.toStringAsFixed(0)}'),
+                _buildDetailRow('Saved', '₹${goal.currentAmount.toStringAsFixed(0)}'),
+                _buildDetailRow('Remaining', '₹${(goal.targetAmount - goal.currentAmount).toStringAsFixed(0)}'),
+                if (goal.deadline != null)
+                  _buildDetailRow('Deadline', '${goal.deadline!.day}/${goal.deadline!.month}/${goal.deadline!.year}'),
+                if (goal.deadlineTime != null)
+                  _buildDetailRow('Time', goal.deadlineTime!),
+                if (goal.monthlyTarget > 0)
+                  _buildDetailRow('Monthly target', '₹${goal.monthlyTarget.toStringAsFixed(0)}'),
+                const SizedBox(height: 20),
+              ],
             ),
-            const SizedBox(height: 20),
-            Text(
-              '${goal.emoji ?? '🎯'} ${goal.title}',
-              style: const TextStyle(
-                color: AppTheme.textPrimary,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 16),
-            _buildDetailRow('Target', '₹${goal.targetAmount.toStringAsFixed(0)}'),
-            _buildDetailRow('Saved', '₹${goal.currentAmount.toStringAsFixed(0)}'),
-            _buildDetailRow('Remaining', '₹${(goal.targetAmount - goal.currentAmount).toStringAsFixed(0)}'),
-            if (goal.deadline != null) _buildDetailRow('Deadline', '${goal.remainingMonths} months'),
-            _buildDetailRow('Monthly target', '₹${monthlyTarget.toStringAsFixed(0)}'),
-            const SizedBox(height: 20),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

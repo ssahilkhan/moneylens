@@ -6,20 +6,45 @@ import '../../providers/goal_provider.dart';
 import '../../widgets/glass_card.dart';
 
 class AddGoalScreen extends StatefulWidget {
-  const AddGoalScreen({super.key});
+  final Goal? goal;
+  const AddGoalScreen({super.key, this.goal});
 
   @override
   State<AddGoalScreen> createState() => _AddGoalScreenState();
 }
 
 class _AddGoalScreenState extends State<AddGoalScreen> {
-  final _titleController = TextEditingController();
-  final _targetController = TextEditingController();
-  final _currentController = TextEditingController();
+  late final TextEditingController _titleController;
+  late final TextEditingController _targetController;
+  late final TextEditingController _currentController;
   DateTime? _deadline;
-  String _selectedEmoji = '🎯';
+  TimeOfDay? _deadlineTime;
+  late String _selectedEmoji;
 
   final List<String> _emojis = ['🎯', '💻', '🚗', '✈️', '🏠', '💰', '📚', '🏥', '💍', '🎓'];
+
+  bool get _isEditing => widget.goal != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleController = TextEditingController(text: widget.goal?.title ?? '');
+    _targetController = TextEditingController(
+      text: widget.goal != null ? widget.goal!.targetAmount.toStringAsFixed(0) : '',
+    );
+    _currentController = TextEditingController(
+      text: widget.goal != null ? widget.goal!.currentAmount.toStringAsFixed(0) : '',
+    );
+    _selectedEmoji = widget.goal?.emoji ?? '🎯';
+    _deadline = widget.goal?.deadline;
+    if (widget.goal?.deadlineTime != null) {
+      final parts = widget.goal!.deadlineTime!.split(':');
+      _deadlineTime = TimeOfDay(
+        hour: int.tryParse(parts[0]) ?? 0,
+        minute: int.tryParse(parts[1]) ?? 0,
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -39,17 +64,36 @@ class _AddGoalScreenState extends State<AddGoalScreen> {
       return;
     }
 
+    if (_deadline != null && _deadline!.isBefore(DateTime.now().subtract(const Duration(days: 1)))) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Deadline must be in the future')),
+      );
+      return;
+    }
+
+    String? deadlineTimeStr;
+    if (_deadlineTime != null && _deadline != null) {
+      deadlineTimeStr = '${_deadlineTime!.hour.toString().padLeft(2, '0')}:${_deadlineTime!.minute.toString().padLeft(2, '0')}';
+    }
+
     final goal = Goal(
-      userId: '',
+      id: widget.goal?.id,
+      userId: widget.goal?.userId ?? '',
       title: title,
       emoji: _selectedEmoji,
       targetAmount: target,
       currentAmount: double.tryParse(_currentController.text.trim()) ?? 0,
       deadline: _deadline,
+      deadlineTime: deadlineTimeStr,
+      timezone: 'UTC',
     );
 
     try {
-      await context.read<GoalProvider>().addGoal(goal);
+      if (_isEditing) {
+        await context.read<GoalProvider>().updateGoal(goal);
+      } else {
+        await context.read<GoalProvider>().addGoal(goal);
+      }
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
@@ -60,11 +104,17 @@ class _AddGoalScreenState extends State<AddGoalScreen> {
     }
   }
 
+  void _dismissKeyboard() {
+    FocusScope.of(context).unfocus();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('New Goal')),
-      body: SingleChildScrollView(
+      appBar: AppBar(title: Text(_isEditing ? 'Edit Goal' : 'New Goal')),
+      body: GestureDetector(
+        onTap: _dismissKeyboard,
+        child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -140,7 +190,7 @@ class _AddGoalScreenState extends State<AddGoalScreen> {
                     onTap: () async {
                       final picked = await showDatePicker(
                         context: context,
-                        initialDate: DateTime.now().add(const Duration(days: 30)),
+                        initialDate: _deadline ?? DateTime.now().add(const Duration(days: 30)),
                         firstDate: DateTime.now(),
                         lastDate: DateTime.now().add(const Duration(days: 365 * 10)),
                         builder: (context, child) => Theme(
@@ -164,13 +214,52 @@ class _AddGoalScreenState extends State<AddGoalScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Deadline', style: TextStyle(color: AppTheme.textSecondary)),
+                          const Text('Deadline Date', style: TextStyle(color: AppTheme.textSecondary)),
                           Text(
                             _deadline != null
                                 ? '${_deadline!.day}/${_deadline!.month}/${_deadline!.year}'
-                                : 'Set a deadline (optional)',
+                                : 'Set a deadline date',
                             style: TextStyle(
                               color: _deadline != null ? AppTheme.electricBlue : AppTheme.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  GestureDetector(
+                    onTap: () async {
+                      final picked = await showTimePicker(
+                        context: context,
+                        initialTime: _deadlineTime ?? TimeOfDay.now(),
+                        builder: (context, child) => Theme(
+                          data: Theme.of(context).copyWith(
+                            timePickerTheme: TimePickerThemeData(
+                              backgroundColor: AppTheme.cardDark,
+                            ),
+                          ),
+                          child: child!,
+                        ),
+                      );
+                      if (picked != null) setState(() => _deadlineTime = picked);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+                      decoration: BoxDecoration(
+                        color: AppTheme.cardLight,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('Deadline Time', style: TextStyle(color: AppTheme.textSecondary)),
+                          Text(
+                            _deadlineTime != null
+                                ? '${_deadlineTime!.hour.toString().padLeft(2, '0')}:${_deadlineTime!.minute.toString().padLeft(2, '0')}'
+                                : 'Set a deadline time (optional)',
+                            style: TextStyle(
+                              color: _deadlineTime != null ? AppTheme.electricBlue : AppTheme.textMuted,
                             ),
                           ),
                         ],
@@ -186,11 +275,12 @@ class _AddGoalScreenState extends State<AddGoalScreen> {
               height: 56,
               child: ElevatedButton(
                 onPressed: _submit,
-                child: const Text('Create Goal'),
+                child: Text(_isEditing ? 'Update Goal' : 'Create Goal'),
               ),
             ),
           ],
         ),
+      ),
       ),
     );
   }

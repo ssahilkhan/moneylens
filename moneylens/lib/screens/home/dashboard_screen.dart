@@ -15,8 +15,9 @@ import '../expenses/add_expense_screen.dart';
 import '../insights/insights_screen.dart';
 import '../insights/ai_chat_screen.dart';
 import '../goals/goals_screen.dart';
-import '../investments/investments_screen.dart';
-import '../auth/login_screen.dart';
+import '../trips/trips_list_screen.dart';
+import '../settings/profile_screen.dart';
+import '../../services/notification_service.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -35,6 +36,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       context.read<ExpenseProvider>().loadExpenses();
       context.read<GoalProvider>().loadGoals();
       context.read<InvestmentProvider>().loadInvestments();
+      NotificationService().requestPermission();
     });
   }
 
@@ -47,7 +49,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       const InsightsScreen(),
       const AddExpenseScreen(),
       const GoalsScreen(),
-      const InvestmentsScreen(),
+      const TripsListScreen(),
     ];
 
     return Scaffold(
@@ -69,7 +71,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               BottomNavigationBarItem(icon: Icon(Icons.auto_awesome_outlined), label: 'Insights'),
               BottomNavigationBarItem(icon: Icon(Icons.add_circle_outline), label: 'Add'),
               BottomNavigationBarItem(icon: Icon(Icons.flag_outlined), label: 'Goals'),
-              BottomNavigationBarItem(icon: Icon(Icons.pie_chart_outline), label: 'Invest'),
+              BottomNavigationBarItem(icon: Icon(Icons.flight), label: 'Trips'),
             ],
           ),
         ),
@@ -108,7 +110,7 @@ class _DashboardBodyState extends State<_DashboardBody> {
     final userName = auth.user?.name ?? 'User';
     final firstName = userName.split(' ').first;
 
-    final totalIncome = 50000.0;
+    final totalIncome = auth.user?.monthlyIncome ?? 0;
     final totalSpent = expenseProvider.totalSpending;
     final savings = totalIncome - totalSpent;
     final savingsRate = totalIncome > 0 ? (savings / totalIncome) * 100 : 0;
@@ -171,7 +173,23 @@ class _DashboardBodyState extends State<_DashboardBody> {
             const SizedBox(width: 8),
             _IconButton(
               icon: Icons.notifications_outlined,
-              onTap: () {},
+              onTap: () {
+                context.read<GoalProvider>().loadGoals();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Checking goal deadlines for notifications...'),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(width: 8),
+            _IconButton(
+              icon: Icons.person_outline,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ProfileScreen()),
+              ),
             ),
           ],
         ),

@@ -160,16 +160,26 @@ const getExpenses = async (req, res) => {
 const addExpense = async (req, res) => {
   try {
     const { tripId } = req.params;
-    const { paid_by_member_id, title, place, amount, notes } = req.body;
+    const { paid_by_member_id, title, place, amount, notes, user_email } = req.body;
     if (!title || !amount || !paid_by_member_id) {
       return res.status(400).json({ error: 'Title, amount, and payer required' });
     }
 
+    const userResult = await pool.query('SELECT email FROM users WHERE id = $1', [req.userId]);
+    const email = user_email || (userResult.rows[0]?.email) || null;
+
     const result = await pool.query(
-      'INSERT INTO trip_expenses (trip_id, paid_by_member_id, title, place, amount, notes) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
-      [tripId, paid_by_member_id, title, place || null, amount, notes || null]
+      'INSERT INTO trip_expenses (trip_id, paid_by_member_id, title, place, amount, notes, user_email) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *',
+      [tripId, paid_by_member_id, title, place || null, amount, notes || null, email]
     );
-    res.status(201).json({ expense: result.rows[0] });
+
+    const expenseWithPayer = await pool.query(
+      `SELECT e.*, m.name as paid_by_name FROM trip_expenses e
+       LEFT JOIN trip_members m ON e.paid_by_member_id = m.id
+       WHERE e.id = $1`,
+      [result.rows[0].id]
+    );
+    res.status(201).json({ expense: expenseWithPayer.rows[0] });
   } catch (err) {
     console.error('Add expense error:', err);
     res.status(500).json({ error: 'Failed to add expense' });

@@ -57,9 +57,9 @@ class _GoalsScreenState extends State<GoalsScreen> {
             ),
             const SizedBox(height: 20),
             if (provider.goals.isEmpty)
-              _buildEmptyState(context)
+              _buildEmptyState()
             else
-              ...provider.goals.map((goal) => _buildGoalCard(context, goal)),
+              ...provider.goals.map((goal) => _buildGoalCard(goal, provider)),
             const SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
@@ -80,7 +80,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
     );
   }
 
-  Widget _buildEmptyState(BuildContext context) {
+  Widget _buildEmptyState() {
     return GlassCard(
       child: Column(
         children: [
@@ -109,18 +109,19 @@ class _GoalsScreenState extends State<GoalsScreen> {
     );
   }
 
-  Widget _buildGoalCard(BuildContext context, Goal goal) {
+  Widget _buildGoalCard(Goal goal, GoalProvider provider) {
     final progress = goal.targetAmount > 0
         ? (goal.currentAmount / goal.targetAmount)
         : 0.0;
     final remaining = goal.remainingTime;
+    final insight = provider.aiInsights[goal.id];
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: GlassCardTappable(
         onTap: () {
-          context.read<GoalProvider>().getGoalInsight(goal);
-          _showGoalDetail(context, goal, progress);
+          provider.getGoalInsight(goal);
+          _showGoalDetail(goal, progress);
         },
         child: Row(
           children: [
@@ -169,12 +170,11 @@ class _GoalsScreenState extends State<GoalsScreen> {
                       ),
                     ),
                   ],
-                  if (context.watch<GoalProvider>().aiInsight != null &&
-                      context.read<GoalProvider>().aiInsight!.isNotEmpty)
+                  if (insight != null && insight.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
-                        context.watch<GoalProvider>().aiInsight!,
+                        insight,
                         style: const TextStyle(
                           color: AppTheme.mintGreen,
                           fontSize: 12,
@@ -198,7 +198,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
                 ),
                 IconButton(
                   icon: const Icon(Icons.delete_outline, color: AppTheme.textMuted, size: 20),
-                  onPressed: () => context.read<GoalProvider>().deleteGoal(goal.id!),
+                  onPressed: () => provider.deleteGoal(goal.id!),
                 ),
               ],
             ),
@@ -208,84 +208,109 @@ class _GoalsScreenState extends State<GoalsScreen> {
     );
   }
 
-  void _showGoalDetail(BuildContext context, Goal goal, double progress) {
-    final remaining = goal.remainingTime;
-    final dt = goal.deadlineDateTime;
-
+  void _showGoalDetail(Goal goal, double progress) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setModalState) {
-          Timer.periodic(const Duration(seconds: 1), (_) {
-            if (context.mounted) setModalState(() {});
-          });
-          final liveRemaining = goal.remainingTime;
-          return Container(
-            padding: const EdgeInsets.all(24),
-            decoration: const BoxDecoration(
-              color: AppTheme.cardDark,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+      builder: (_) => _GoalDetailSheet(goal: goal, progress: progress),
+    );
+  }
+}
+
+class _GoalDetailSheet extends StatefulWidget {
+  final Goal goal;
+  final double progress;
+  const _GoalDetailSheet({required this.goal, required this.progress});
+
+  @override
+  State<_GoalDetailSheet> createState() => _GoalDetailSheetState();
+}
+
+class _GoalDetailSheetState extends State<_GoalDetailSheet> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final goal = widget.goal;
+    final progress = widget.progress;
+    final liveRemaining = goal.remainingTime;
+
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: const BoxDecoration(
+        color: AppTheme.cardDark,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: AppTheme.textMuted,
+              borderRadius: BorderRadius.circular(2),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppTheme.textMuted,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                CircularProgress(
-                  progress: progress.clamp(0.0, 1.0),
-                  size: 100,
-                  strokeWidth: 8,
-                  centerText: '${(progress * 100).toInt()}%',
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  '${goal.emoji ?? '🎯'} ${goal.title}',
-                  style: const TextStyle(
-                    color: AppTheme.textPrimary,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                if (liveRemaining.isNotEmpty)
-                  Text(
-                    liveRemaining,
-                    style: TextStyle(
-                      color: liveRemaining == 'Deadline passed'
-                          ? AppTheme.red
-                          : AppTheme.electricBlue,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                const SizedBox(height: 16),
-                _buildDetailRow('Target', '₹${goal.targetAmount.toStringAsFixed(0)}'),
-                _buildDetailRow('Saved', '₹${goal.currentAmount.toStringAsFixed(0)}'),
-                _buildDetailRow('Remaining', '₹${(goal.targetAmount - goal.currentAmount).toStringAsFixed(0)}'),
-                if (goal.deadline != null)
-                  _buildDetailRow('Deadline', '${goal.deadline!.day}/${goal.deadline!.month}/${goal.deadline!.year}'),
-                if (goal.deadlineTime != null)
-                  _buildDetailRow('Time', goal.deadlineTime!),
-                if (goal.monthlyTarget > 0)
-                  _buildDetailRow('Monthly target', '₹${goal.monthlyTarget.toStringAsFixed(0)}'),
-                const SizedBox(height: 20),
-              ],
+          ),
+          const SizedBox(height: 24),
+          CircularProgress(
+            progress: progress.clamp(0.0, 1.0),
+            size: 100,
+            strokeWidth: 8,
+            centerText: '${(progress * 100).toInt()}%',
+          ),
+          const SizedBox(height: 20),
+          Text(
+            '${goal.emoji ?? '🎯'} ${goal.title}',
+            style: const TextStyle(
+              color: AppTheme.textPrimary,
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
             ),
-          );
-        },
+          ),
+          const SizedBox(height: 8),
+          if (liveRemaining.isNotEmpty)
+            Text(
+              liveRemaining,
+              style: TextStyle(
+                color: liveRemaining == 'Deadline passed'
+                    ? AppTheme.red
+                    : AppTheme.electricBlue,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          const SizedBox(height: 16),
+          _detailRow('Target', '₹${goal.targetAmount.toStringAsFixed(0)}'),
+          _detailRow('Saved', '₹${goal.currentAmount.toStringAsFixed(0)}'),
+          _detailRow('Remaining', '₹${(goal.targetAmount - goal.currentAmount).toStringAsFixed(0)}'),
+          if (goal.deadline != null)
+            _detailRow('Deadline', '${goal.deadline!.day}/${goal.deadline!.month}/${goal.deadline!.year}'),
+          if (goal.deadlineTime != null)
+            _detailRow('Time', goal.deadlineTime!),
+          if (goal.monthlyTarget > 0)
+            _detailRow('Monthly target', '₹${goal.monthlyTarget.toStringAsFixed(0)}'),
+          const SizedBox(height: 20),
+        ],
       ),
     );
   }
 
-  Widget _buildDetailRow(String label, String value) {
+  Widget _detailRow(String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(

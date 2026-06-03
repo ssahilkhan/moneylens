@@ -17,6 +17,7 @@ import '../insights/ai_chat_screen.dart';
 import '../goals/goals_screen.dart';
 import '../trips/trips_list_screen.dart';
 import '../settings/profile_screen.dart';
+import '../auth/login_screen.dart';
 import '../../services/notification_service.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -161,37 +162,70 @@ class _DashboardBodyState extends State<_DashboardBody> {
             ),
           ],
         ),
-        Row(
-          children: [
-            _IconButton(
-              icon: Icons.chat_bubble_outline,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const AiChatScreen()),
-              ),
-            ),
-            const SizedBox(width: 8),
-            _IconButton(
-              icon: Icons.notifications_outlined,
-              onTap: () {
+        PopupMenuButton<String>(
+          offset: const Offset(0, 48),
+          color: AppTheme.cardDark,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          onSelected: (value) async {
+            switch (value) {
+              case 'profile':
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()));
+                break;
+              case 'chat':
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const AiChatScreen()));
+                break;
+              case 'notifications':
                 context.read<GoalProvider>().loadGoals();
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Checking goal deadlines for notifications...'),
-                    duration: Duration(seconds: 2),
+                  const SnackBar(content: Text('Checking goal deadlines...'), duration: Duration(seconds: 2)),
+                );
+                break;
+              case 'logout':
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    backgroundColor: AppTheme.cardDark,
+                    title: const Text('Logout', style: TextStyle(color: AppTheme.textPrimary)),
+                    content: const Text('Are you sure you want to logout?', style: TextStyle(color: AppTheme.textSecondary)),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx, true),
+                        child: const Text('Logout', style: TextStyle(color: AppTheme.red)),
+                      ),
+                    ],
                   ),
                 );
-              },
-            ),
-            const SizedBox(width: 8),
-            _IconButton(
-              icon: Icons.person_outline,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ProfileScreen()),
-              ),
-            ),
+                if (confirmed == true && context.mounted) {
+                  await context.read<AuthProvider>().logout();
+                  if (context.mounted) {
+                    Navigator.pushAndRemoveUntil(
+                      context,
+                      MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      (route) => false,
+                    );
+                  }
+                }
+                break;
+            }
+          },
+          itemBuilder: (_) => [
+            const PopupMenuItem(value: 'profile', child: ListTile(leading: Icon(Icons.person_outline, color: AppTheme.textPrimary), title: Text('Profile', style: TextStyle(color: AppTheme.textPrimary)), dense: true, contentPadding: EdgeInsets.zero)),
+            const PopupMenuItem(value: 'chat', child: ListTile(leading: Icon(Icons.chat_bubble_outline, color: AppTheme.textPrimary), title: Text('AI Chat', style: TextStyle(color: AppTheme.textPrimary)), dense: true, contentPadding: EdgeInsets.zero)),
+            const PopupMenuItem(value: 'notifications', child: ListTile(leading: Icon(Icons.notifications_outlined, color: AppTheme.textPrimary), title: Text('Check Notifications', style: TextStyle(color: AppTheme.textPrimary)), dense: true, contentPadding: EdgeInsets.zero)),
+            const PopupMenuDivider(),
+            const PopupMenuItem(value: 'logout', child: ListTile(leading: Icon(Icons.logout, color: AppTheme.red), title: Text('Logout', style: TextStyle(color: AppTheme.red)), dense: true, contentPadding: EdgeInsets.zero)),
           ],
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: AppTheme.cardDark,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.white.withOpacity(0.05)),
+            ),
+            child: const Icon(Icons.menu, color: AppTheme.textPrimary, size: 22),
+          ),
         ),
       ],
     );
@@ -539,26 +573,4 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-class _IconButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
 
-  const _IconButton({required this.icon, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: AppTheme.cardDark,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white.withOpacity(0.05)),
-        ),
-        child: Icon(icon, color: AppTheme.textPrimary, size: 22),
-      ),
-    );
-  }
-}

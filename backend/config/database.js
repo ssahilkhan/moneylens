@@ -58,6 +58,7 @@ const initDb = async () => {
       ALTER TABLE users ADD COLUMN IF NOT EXISTS has_onboarded BOOLEAN DEFAULT FALSE;
       ALTER TABLE goals ADD COLUMN IF NOT EXISTS deadline_time TIME;
       ALTER TABLE goals ADD COLUMN IF NOT EXISTS timezone VARCHAR(50) DEFAULT 'UTC';
+      ALTER TABLE trip_expenses ADD COLUMN IF NOT EXISTS user_email VARCHAR(255);
 
       CREATE TABLE IF NOT EXISTS trips (
         id SERIAL PRIMARY KEY,

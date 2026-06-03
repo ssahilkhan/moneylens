@@ -108,6 +108,7 @@ class TripExpense {
   final String? place;
   final double amount;
   final String? notes;
+  final String? userEmail;
   final DateTime? createdAt;
 
   TripExpense({
@@ -119,6 +120,7 @@ class TripExpense {
     this.place,
     required this.amount,
     this.notes,
+    this.userEmail,
     this.createdAt,
   });
 
@@ -130,6 +132,7 @@ class TripExpense {
     'place': place,
     'amount': amount,
     'notes': notes,
+    'user_email': userEmail,
     'created_at': createdAt?.toIso8601String(),
   };
 
@@ -142,6 +145,7 @@ class TripExpense {
     place: json['place'],
     amount: _parseDouble(json['amount']),
     notes: json['notes'],
+    userEmail: json['user_email'],
     createdAt: json['created_at'] != null ? DateTime.parse(json['created_at'].toString()) : null,
   );
 

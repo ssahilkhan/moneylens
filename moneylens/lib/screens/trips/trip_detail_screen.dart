@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../config/theme.dart';
 import '../../models/trip.dart';
 import '../../providers/trip_provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../services/trip_service.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/circular_progress.dart';
@@ -20,6 +21,15 @@ class _TripDetailScreenState extends State<TripDetailScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   Trip? _trip;
+  final _memberNameCtrl = TextEditingController();
+  final _memberEmailCtrl = TextEditingController();
+  final _memberPhoneCtrl = TextEditingController();
+  final _memberContribCtrl = TextEditingController();
+  final _expTitleCtrl = TextEditingController();
+  final _expPlaceCtrl = TextEditingController();
+  final _expAmountCtrl = TextEditingController();
+  final _expNotesCtrl = TextEditingController();
+  String? _selectedMemberId;
 
   @override
   void initState() {
@@ -37,6 +47,14 @@ class _TripDetailScreenState extends State<TripDetailScreen>
   @override
   void dispose() {
     _tabController.dispose();
+    _memberNameCtrl.dispose();
+    _memberEmailCtrl.dispose();
+    _memberPhoneCtrl.dispose();
+    _memberContribCtrl.dispose();
+    _expTitleCtrl.dispose();
+    _expPlaceCtrl.dispose();
+    _expAmountCtrl.dispose();
+    _expNotesCtrl.dispose();
     super.dispose();
   }
 
@@ -188,11 +206,6 @@ class _TripDetailScreenState extends State<TripDetailScreen>
   }
 
   Widget _buildMembers(TripProvider provider) {
-    final nameController = TextEditingController();
-    final emailController = TextEditingController();
-    final phoneController = TextEditingController();
-    final contribController = TextEditingController();
-
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -201,7 +214,7 @@ class _TripDetailScreenState extends State<TripDetailScreen>
             child: Column(
               children: [
                 TextField(
-                  controller: nameController,
+                  controller: _memberNameCtrl,
                   style: const TextStyle(color: AppTheme.textPrimary),
                   decoration: const InputDecoration(
                     labelText: 'Member Name',
@@ -211,7 +224,7 @@ class _TripDetailScreenState extends State<TripDetailScreen>
                 ),
                 const SizedBox(height: 8),
                 TextField(
-                  controller: emailController,
+                  controller: _memberEmailCtrl,
                   style: const TextStyle(color: AppTheme.textPrimary),
                   decoration: const InputDecoration(
                     labelText: 'Email (optional)',
@@ -220,7 +233,7 @@ class _TripDetailScreenState extends State<TripDetailScreen>
                 ),
                 const SizedBox(height: 8),
                 TextField(
-                  controller: phoneController,
+                  controller: _memberPhoneCtrl,
                   style: const TextStyle(color: AppTheme.textPrimary),
                   decoration: const InputDecoration(
                     labelText: 'Phone (optional)',
@@ -229,7 +242,7 @@ class _TripDetailScreenState extends State<TripDetailScreen>
                 ),
                 const SizedBox(height: 8),
                 TextField(
-                  controller: contribController,
+                  controller: _memberContribCtrl,
                   keyboardType: TextInputType.number,
                   style: const TextStyle(color: AppTheme.textPrimary),
                   decoration: const InputDecoration(
@@ -244,19 +257,19 @@ class _TripDetailScreenState extends State<TripDetailScreen>
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: () async {
-                      final name = nameController.text.trim();
+                      final name = _memberNameCtrl.text.trim();
                       if (name.isEmpty) return;
                       await provider.addMember(widget.tripId, TripMember(
                         tripId: widget.tripId,
                         name: name,
-                        email: emailController.text.trim(),
-                        phone: phoneController.text.trim(),
-                        contribution: double.tryParse(contribController.text.trim()) ?? 0,
+                        email: _memberEmailCtrl.text.trim(),
+                        phone: _memberPhoneCtrl.text.trim(),
+                        contribution: double.tryParse(_memberContribCtrl.text.trim()) ?? 0,
                       ));
-                      nameController.clear();
-                      emailController.clear();
-                      phoneController.clear();
-                      contribController.clear();
+                      _memberNameCtrl.clear();
+                      _memberEmailCtrl.clear();
+                      _memberPhoneCtrl.clear();
+                      _memberContribCtrl.clear();
                     },
                     child: const Text('Add Member'),
                   ),
@@ -309,12 +322,6 @@ class _TripDetailScreenState extends State<TripDetailScreen>
   }
 
   Widget _buildExpenses(TripProvider provider) {
-    final titleController = TextEditingController();
-    final placeController = TextEditingController();
-    final amountController = TextEditingController();
-    final notesController = TextEditingController();
-    String? selectedMemberId;
-
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -323,7 +330,7 @@ class _TripDetailScreenState extends State<TripDetailScreen>
             child: Column(
               children: [
                 TextField(
-                  controller: titleController,
+                  controller: _expTitleCtrl,
                   style: const TextStyle(color: AppTheme.textPrimary),
                   decoration: const InputDecoration(
                     labelText: 'Expense Title',
@@ -333,7 +340,7 @@ class _TripDetailScreenState extends State<TripDetailScreen>
                 ),
                 const SizedBox(height: 8),
                 TextField(
-                  controller: placeController,
+                  controller: _expPlaceCtrl,
                   style: const TextStyle(color: AppTheme.textPrimary),
                   decoration: const InputDecoration(
                     labelText: 'Place / Location',
@@ -343,7 +350,7 @@ class _TripDetailScreenState extends State<TripDetailScreen>
                 ),
                 const SizedBox(height: 8),
                 TextField(
-                  controller: amountController,
+                  controller: _expAmountCtrl,
                   keyboardType: TextInputType.number,
                   style: const TextStyle(color: AppTheme.textPrimary),
                   decoration: const InputDecoration(
@@ -353,7 +360,7 @@ class _TripDetailScreenState extends State<TripDetailScreen>
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
-                  value: selectedMemberId,
+                  value: _selectedMemberId,
                   dropdownColor: AppTheme.cardDark,
                   style: const TextStyle(color: AppTheme.textPrimary),
                   decoration: const InputDecoration(
@@ -363,11 +370,11 @@ class _TripDetailScreenState extends State<TripDetailScreen>
                     value: m.id,
                     child: Text(m.name),
                   )).toList(),
-                  onChanged: (v) => setState(() => selectedMemberId = v),
+                  onChanged: (v) => setState(() => _selectedMemberId = v),
                 ),
                 const SizedBox(height: 8),
                 TextField(
-                  controller: notesController,
+                  controller: _expNotesCtrl,
                   style: const TextStyle(color: AppTheme.textPrimary),
                   decoration: const InputDecoration(
                     labelText: 'Notes (optional)',
@@ -379,27 +386,41 @@ class _TripDetailScreenState extends State<TripDetailScreen>
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: () async {
-                      final title = titleController.text.trim();
-                      final amount = double.tryParse(amountController.text.trim());
-                      if (title.isEmpty || amount == null || selectedMemberId == null) {
+                      final title = _expTitleCtrl.text.trim();
+                      final amount = double.tryParse(_expAmountCtrl.text.trim());
+                      if (title.isEmpty || amount == null || _selectedMemberId == null) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text('Title, amount, and payer required')),
                         );
                         return;
                       }
-                      await provider.addExpense(widget.tripId, TripExpense(
-                        tripId: widget.tripId,
-                        paidByMemberId: selectedMemberId,
-                        title: title,
-                        place: placeController.text.trim(),
-                        amount: amount,
-                        notes: notesController.text.trim(),
-                      ));
-                      titleController.clear();
-                      placeController.clear();
-                      amountController.clear();
-                      notesController.clear();
-                      setState(() => selectedMemberId = null);
+                      try {
+                        await provider.addExpense(widget.tripId, TripExpense(
+                          tripId: widget.tripId,
+                          paidByMemberId: _selectedMemberId,
+                          title: title,
+                          place: _expPlaceCtrl.text.trim(),
+                          amount: amount,
+                          notes: _expNotesCtrl.text.trim(),
+                          userEmail: context.read<AuthProvider>().user?.email,
+                        ));
+                        _expTitleCtrl.clear();
+                        _expPlaceCtrl.clear();
+                        _expAmountCtrl.clear();
+                        _expNotesCtrl.clear();
+                        setState(() => _selectedMemberId = null);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Expense added')),
+                          );
+                        }
+                      } catch (e) {
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Failed to save expense: $e')),
+                          );
+                        }
+                      }
                     },
                     child: const Text('Add Expense'),
                   ),

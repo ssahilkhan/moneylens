@@ -5,6 +5,8 @@ class AppUser {
   final double monthlyIncome;
   final bool hasOnboarded;
   final DateTime? createdAt;
+  final String? incomeType;
+  final Map<String, dynamic> incomeDetails;
 
   AppUser({
     this.id,
@@ -13,6 +15,8 @@ class AppUser {
     this.monthlyIncome = 0,
     this.hasOnboarded = false,
     this.createdAt,
+    this.incomeType,
+    this.incomeDetails = const {},
   });
 
   AppUser copyWith({
@@ -22,6 +26,8 @@ class AppUser {
     double? monthlyIncome,
     bool? hasOnboarded,
     DateTime? createdAt,
+    String? incomeType,
+    Map<String, dynamic>? incomeDetails,
   }) => AppUser(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -29,6 +35,8 @@ class AppUser {
     monthlyIncome: monthlyIncome ?? this.monthlyIncome,
     hasOnboarded: hasOnboarded ?? this.hasOnboarded,
     createdAt: createdAt ?? this.createdAt,
+    incomeType: incomeType ?? this.incomeType,
+    incomeDetails: incomeDetails ?? this.incomeDetails,
   );
 
   Map<String, dynamic> toJson() => {
@@ -38,6 +46,8 @@ class AppUser {
     'monthly_income': monthlyIncome,
     'has_onboarded': hasOnboarded,
     'created_at': createdAt?.toIso8601String(),
+    'income_type': incomeType,
+    'income_details': incomeDetails,
   };
 
   factory AppUser.fromJson(Map<String, dynamic> json) => AppUser(
@@ -49,6 +59,10 @@ class AppUser {
     createdAt: json['created_at'] != null
         ? DateTime.parse(json['created_at'].toString())
         : null,
+    incomeType: json['income_type']?.toString(),
+    incomeDetails: json['income_details'] is Map
+        ? Map<String, dynamic>.from(json['income_details'])
+        : {},
   );
 
   static double _parseDouble(dynamic v) {

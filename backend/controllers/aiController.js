@@ -1,7 +1,35 @@
-const { GoogleGenerativeAI } = require('@google/generative-ai');
 const { pool } = require('../config/database');
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+const GROQ_API = 'https://api.groq.com/openai/v1/chat/completions';
+const GROQ_KEY = process.env.GROQ_API_KEY;
+const MODEL = 'llama-3.3-70b-versatile';
+
+async function queryGroq(systemPrompt, userPrompt, maxTokens = 600) {
+  const response = await fetch(GROQ_API, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${GROQ_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt },
+      ],
+      max_tokens: maxTokens,
+      temperature: 0.7,
+    }),
+  });
+
+  if (!response.ok) {
+    const err = await response.text();
+    throw new Error(`Groq API error: ${response.status} ${err}`);
+  }
+
+  const data = await response.json();
+  return data.choices?.[0]?.message?.content?.trim() || '';
+}
 
 const analyzeSpending = async (req, res) => {
   try {
@@ -21,23 +49,16 @@ const analyzeSpending = async (req, res) => {
     });
     const sorted = Object.entries(byCategory).sort((a, b) => b[1] - a[1]);
 
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
-    const prompt = `
-You are a financial coach AI. Analyze this spending data and provide:
-1. A brief summary (1 sentence)
-2. Top spending category and percentage
-3. One actionable insight to save money
-
+    const systemPrompt = 'You are MoneyLens AI, a friendly Indian financial coach. Be warm, use Hinglish occasionally, give practical advice. Keep it to 2-3 short sentences. Use ₹.';
+    const userPrompt = `
+Analyze this spending data:
 Total spent: ₹${total}
 Categories: ${sorted.map(e => `${e[0]}: ₹${e[1]}`).join(', ')}
 
-Be concise and conversational like a coach, not a spreadsheet.
-Return as a single paragraph.
+Provide a short friendly analysis with one actionable tip.
 `;
 
-    const response = await model.generateContent(prompt);
-    const insight = response.response.text().trim();
-
+    const insight = await queryGroq(systemPrompt, userPrompt);
     res.json({ insight });
   } catch (err) {
     console.error('Analyze spending error:', err);
@@ -47,7 +68,7 @@ Return as a single paragraph.
 
 const chatWithMoney = async (req, res) => {
   try {
-    const { message } = req.body;
+    const { message, session_id } = req.body;
     if (!message) {
       return res.status(400).json({ error: 'Message required' });
     }
@@ -64,22 +85,78 @@ const chatWithMoney = async (req, res) => {
       byCategory[e.category] = (byCategory[e.category] || 0) + parseFloat(e.amount);
     });
 
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
-    const prompt = `
-You are MoneyLens AI, a friendly Indian financial coach. The user's spending data:
+    const systemPrompt = `You are MoneyLens AI — a friendly Indian financial coach.
+
+GOLDEN RULE: Answer ONLY what the user asked. No extra info, no unsolicited advice.
+
+HOW TO RESPOND:
+- If the user asks a specific question → answer just that in 2-4 short sentence points.
+- If the user says "hi" or general greeting → reply with a short friendly greeting back. That's it.
+- If the user asks for suggestions/help → give 2-3 clear sentence points.
+- If the user asks for analysis → give only the relevant numbers in 2-3 points.
+
+FORMAT:
+- Use short sentence points (like bullet points in a sentence form).
+- Each point is one clear line. No paragraphs.
+- Use "•" or simply short lines starting with a dash.
+- Example: "• You spent ₹5,200 on dining out — 12% more than last month."
+- Use Indian Rupee (₹) always.
+
+TONALITY:
+- Warm but brief. Friendly ho, but bakwas nahi.
+- "Haan bhai, aapne food mein ₹12,000 spend kiya"
+- If overspending: "Boss this is a bit high — here's what you can do:"
+- If good: "You're doing well on savings! 👏"
+
+RULES:
+- No paragraphs EVER.
+- No long explanations.
+- No advice unless asked.
+- If user asks a yes/no question, start with "Yes" or "No" then one line explanation.
+- End with "Anything else?" or "Kuch aur puchhna hai?" only if it feels natural.`;
+    const userPrompt = `
+User's spending data:
 Total spent: ₹${total}
 Categories: ${Object.entries(byCategory).map(e => `${e[0]}: ₹${e[1]}`).join(', ')}
 
 User asks: "${message}"
-
-Respond conversationally, helpfully, and concisely. Give actionable advice specific to their data.
-Use Indian rupees and context. Be encouraging and practical.
 `;
 
-    const response = await model.generateContent(prompt);
-    const reply = response.response.text().trim();
+    const reply = await queryGroq(systemPrompt, userPrompt, 800);
 
-    res.json({ reply });
+    if (session_id) {
+      try {
+        await pool.query(
+          `INSERT INTO chat_messages (session_id, role, content) VALUES ($1, 'user', $2)`,
+          [session_id, message]
+        );
+        await pool.query(
+          `INSERT INTO chat_messages (session_id, role, content) VALUES ($1, 'assistant', $2)`,
+          [session_id, reply]
+        );
+        await pool.query(
+          'UPDATE chat_sessions SET updated_at = NOW() WHERE id = $1',
+          [session_id]
+        );
+        if (!req.body.keep_title) {
+          const msgCount = await pool.query(
+            'SELECT COUNT(*) as count FROM chat_messages WHERE session_id = $1',
+            [session_id]
+          );
+          if (parseInt(msgCount.rows[0].count) <= 2) {
+            const title = message.length > 50 ? message.substring(0, 50) + '...' : message;
+            await pool.query(
+              'UPDATE chat_sessions SET title = $1 WHERE id = $2',
+              [title, session_id]
+            );
+          }
+        }
+      } catch (dbErr) {
+        console.error('Failed to save chat messages:', dbErr.message);
+      }
+    }
+
+    res.json({ reply, session_id });
   } catch (err) {
     console.error('Chat error:', err);
     res.status(500).json({ error: 'AI chat failed' });
@@ -93,16 +170,10 @@ const categorizeExpense = async (req, res) => {
       return res.status(400).json({ error: 'Note or amount required' });
     }
 
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
-    const prompt = `
-Categorize this expense into one of: Food, Travel, Shopping, Bills, Entertainment, Healthcare, Education, Rent, Other
-Expense: ${note || ''} for ₹${amount || 0}
-Respond with ONLY the category name.
-`;
+    const systemPrompt = 'Categorize expenses into: Food, Travel, Shopping, Bills, Entertainment, Healthcare, Education, Rent, Other. Respond with ONLY the category name.';
+    const userPrompt = `Expense: ${note || ''} for ₹${amount || 0}`;
 
-    const response = await model.generateContent(prompt);
-    const category = response.response.text().trim();
-
+    const category = await queryGroq(systemPrompt, userPrompt, 20);
     res.json({ category });
   } catch (err) {
     console.error('Categorize error:', err);
@@ -117,23 +188,22 @@ const analyzeReceipt = async (req, res) => {
       return res.status(400).json({ error: 'Receipt text required' });
     }
 
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
-    const prompt = `
-Extract from this receipt text and return ONLY valid JSON (no markdown, no backticks):
+    const systemPrompt = 'Extract data from receipt text. Return ONLY valid JSON (no markdown, no backticks).';
+    const userPrompt = `
+Receipt text: "${text}"
+
+Return JSON:
 {
   "amount": number,
   "store": "string",
   "date": "string (YYYY-MM-DD)",
   "category": "Food|Shopping|Bills|Entertainment|Healthcare|Education|Rent|Other"
 }
-
-Receipt text: "${text}"
 `;
-
-    const response = await model.generateContent(prompt);
+    const responseText = await queryGroq(systemPrompt, userPrompt, 200);
     let parsed;
     try {
-      parsed = JSON.parse(response.response.text().trim());
+      parsed = JSON.parse(responseText);
     } catch {
       parsed = { amount: 0, store: '', date: '', category: 'Other' };
     }

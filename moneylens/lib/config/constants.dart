@@ -42,4 +42,36 @@ class AppConstants {
     {'name': 'Real Estate', 'icon': '🏘️'},
     {'name': 'Other', 'icon': '📦'},
   ];
+
+  static const List<String> incomeSourceTypes = [
+    'Salary', 'Business', 'Freelancing', 'Daily Wages', 'Rental Income',
+    'Investment Returns', 'Commission', 'Pension', 'Scholarship', 'Side Hustle', 'Other',
+  ];
+
+  static const List<String> paymentMethods = [
+    'Cash', 'Bank Transfer', 'UPI', 'Cheque', 'Card', 'Other',
+  ];
+
+  static const Map<String, String> sourceEmojis = {
+    'Salary': '💼',
+    'Business': '🏢',
+    'Freelancing': '💻',
+    'Daily Wages': '🔧',
+    'Rental Income': '🏠',
+    'Investment Returns': '📈',
+    'Commission': '📋',
+    'Pension': '👴',
+    'Scholarship': '🎓',
+    'Side Hustle': '🚀',
+    'Other': '💰',
+  };
+
+  static const Map<String, String> paymentMethodIcons = {
+    'Cash': '💵',
+    'Bank Transfer': '🏦',
+    'UPI': '📱',
+    'Cheque': '📝',
+    'Card': '💳',
+    'Other': '🔄',
+  };
 }

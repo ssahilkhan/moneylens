@@ -4,9 +4,11 @@ import 'package:provider/provider.dart';
 import '../../config/theme.dart';
 import '../../models/goal.dart';
 import '../../providers/goal_provider.dart';
+import '../../services/pdf_service.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/circular_progress.dart';
 import 'add_goal_screen.dart';
+import 'goal_detail_screen.dart';
 
 class GoalsScreen extends StatefulWidget {
   const GoalsScreen({super.key});
@@ -42,13 +44,36 @@ class _GoalsScreenState extends State<GoalsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Financial Goals',
-              style: TextStyle(
-                color: AppTheme.textPrimary,
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Financial Goals',
+                  style: TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.picture_as_pdf, color: AppTheme.mintGreen),
+                  tooltip: 'Export PDF',
+                  onPressed: () async {
+                    final provider = context.read<GoalProvider>();
+                    if (provider.goals.isNotEmpty) {
+                      try {
+                        if (provider.goals.first.id != null) await PdfService().goalReport(provider.goals.first.id!);
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Error: $e'), backgroundColor: AppTheme.red),
+                          );
+                        }
+                      }
+                    }
+                  },
+                ),
+              ],
             ),
             const SizedBox(height: 8),
             const Text(
@@ -118,10 +143,13 @@ class _GoalsScreenState extends State<GoalsScreen> {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: GlassCardTappable(
+      child:       GlassCardTappable(
         onTap: () {
           provider.getGoalInsight(goal);
-          _showGoalDetail(goal, progress);
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => GoalDetailScreen(goal: goal)),
+          );
         },
         child: Row(
           children: [
@@ -208,13 +236,6 @@ class _GoalsScreenState extends State<GoalsScreen> {
     );
   }
 
-  void _showGoalDetail(Goal goal, double progress) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _GoalDetailSheet(goal: goal, progress: progress),
-    );
-  }
 }
 
 class _GoalDetailSheet extends StatefulWidget {

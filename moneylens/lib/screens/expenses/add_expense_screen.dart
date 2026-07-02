@@ -4,6 +4,7 @@ import '../../config/theme.dart';
 import '../../config/constants.dart';
 import '../../models/expense.dart';
 import '../../providers/expense_provider.dart';
+import '../../providers/family_provider.dart';
 import '../../widgets/glass_card.dart';
 
 class AddExpenseScreen extends StatefulWidget {
@@ -20,6 +21,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
   DateTime _selectedDate = DateTime.now();
   bool _isAutoCategorizing = false;
   bool _isSubmitting = false;
+  String? _selectedBeneficiary;
 
   @override
   void dispose() {
@@ -55,12 +57,18 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     }
 
     setState(() => _isSubmitting = true);
+    final familyProvider = context.read<FamilyProvider>();
+    final beneficiaryName = _selectedBeneficiary != null
+        ? familyProvider.memberById(_selectedBeneficiary!)?.name
+        : null;
+
     final expense = Expense(
       userId: '',
       amount: amount,
       category: _selectedCategory,
       date: _selectedDate,
       note: _noteController.text.trim().isEmpty ? null : _noteController.text.trim(),
+      beneficiary: beneficiaryName ?? 'Self',
     );
 
     try {
@@ -236,6 +244,61 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                         ),
                       );
                     }).toList(),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            GlassCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Paid For', style: TextStyle(color: AppTheme.textSecondary, fontSize: 13)),
+                  const SizedBox(height: 8),
+                  Consumer<FamilyProvider>(
+                    builder: (ctx, fp, _) {
+                      final members = fp.members.where((m) => m.status == 'active').toList();
+                      return Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          ChoiceChip(
+                            label: const Text('Self'),
+                            selected: _selectedBeneficiary == null,
+                            onSelected: (_) => setState(() => _selectedBeneficiary = null),
+                            selectedColor: AppTheme.electricBlue.withOpacity(0.2),
+                            labelStyle: TextStyle(
+                              color: _selectedBeneficiary == null ? AppTheme.electricBlue : AppTheme.textSecondary,
+                              fontSize: 12,
+                            ),
+                            backgroundColor: AppTheme.cardLight,
+                            side: BorderSide.none,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          ...members.map((m) => ChoiceChip(
+                            label: Text(m.name),
+                            selected: _selectedBeneficiary == m.id,
+                            onSelected: (_) => setState(() => _selectedBeneficiary = m.id),
+                            selectedColor: AppTheme.electricBlue.withOpacity(0.2),
+                            labelStyle: TextStyle(
+                              color: _selectedBeneficiary == m.id ? AppTheme.electricBlue : AppTheme.textSecondary,
+                              fontSize: 12,
+                            ),
+                            backgroundColor: AppTheme.cardLight,
+                            side: BorderSide.none,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            avatar: Container(
+                              width: 20, height: 20,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(colors: [AppTheme.electricBlue, AppTheme.purple]),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Center(child: Text(m.name[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold))),
+                            ),
+                          )),
+                        ],
+                      );
+                    },
                   ),
                 ],
               ),

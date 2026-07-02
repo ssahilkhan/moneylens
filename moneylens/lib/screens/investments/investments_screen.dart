@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../config/theme.dart';
 import '../../config/constants.dart';
+import '../../services/pdf_service.dart';
 import '../../models/investment.dart';
 import '../../providers/investment_provider.dart';
 import '../../widgets/glass_card.dart';
@@ -78,18 +79,33 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Investments',
-              style: TextStyle(
-                color: AppTheme.textPrimary,
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Track your portfolio',
-              style: TextStyle(color: AppTheme.textSecondary, fontSize: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Investments',
+                  style: TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.picture_as_pdf, color: AppTheme.mintGreen),
+                  tooltip: 'Export PDF',
+                  onPressed: () async {
+                    try {
+                      await PdfService().investmentReport();
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Error: $e'), backgroundColor: AppTheme.red),
+                        );
+                      }
+                    }
+                  },
+                ),
+              ],
             ),
             const SizedBox(height: 20),
             _buildPortfolioSummary(provider),

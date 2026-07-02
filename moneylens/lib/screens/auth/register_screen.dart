@@ -27,7 +27,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> _register() async {
     if (!_formKey.currentState!.validate()) return;
     final auth = context.read<AuthProvider>();
-    final success = await auth.register(
+    await auth.register(
       _nameController.text.trim(),
       _emailController.text.trim(),
       _passwordController.text,

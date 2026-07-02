@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme.dart';
 import '../../providers/trip_provider.dart';
+import '../../services/pdf_service.dart';
 import '../../widgets/glass_card.dart';
 import 'trip_detail_screen.dart';
 import 'create_trip_screen.dart';
@@ -32,13 +33,37 @@ class _TripsListScreenState extends State<TripsListScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Plan Trip',
-              style: TextStyle(
-                color: AppTheme.textPrimary,
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Plan Trip',
+                  style: TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.picture_as_pdf, color: AppTheme.mintGreen),
+                  tooltip: 'Export PDF',
+                  onPressed: () async {
+                    final provider = context.read<TripProvider>();
+                    if (provider.trips.isNotEmpty) {
+                      final trip = provider.trips.first;
+                      try {
+                        if (trip.id != null) await PdfService().tripReport(trip.id!);
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Error: $e'), backgroundColor: AppTheme.red),
+                          );
+                        }
+                      }
+                    }
+                  },
+                ),
+              ],
             ),
             const SizedBox(height: 8),
             const Text(

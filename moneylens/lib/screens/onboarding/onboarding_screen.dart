@@ -16,7 +16,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _pageController = PageController();
   final _incomeController = TextEditingController();
   String _savingGoal = 'Build an emergency fund';
-  int _currentPage = 0;
   bool _incomeSkipped = false;
 
   final _goals = [
@@ -66,7 +65,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       body: SafeArea(
         child: PageView(
           controller: _pageController,
-          onPageChanged: (i) => setState(() => _currentPage = i),
+          onPageChanged: (i) => setState(() {}),
           children: [
             _buildWelcomePage(),
             _buildIncomePage(),

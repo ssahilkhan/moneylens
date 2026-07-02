@@ -7,3 +7,37 @@ firebase-service-account.json
 # OS
 .DS_Store
 Thumbs.db
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Next.js
+.next/
+out/
+
+# Flutter
+.dart_tool/
+.packages
+build/
+*.iml
+.idea/
+*.lock
+*.symbols
+
+# IDE
+.vscode/
+*.swp
+*.swo
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Production
+dist/
+/build

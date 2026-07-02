@@ -5,6 +5,7 @@ class Expense {
   final String category;
   final DateTime date;
   final String? note;
+  final String? beneficiary;
   final DateTime? createdAt;
 
   Expense({
@@ -14,6 +15,7 @@ class Expense {
     required this.category,
     required this.date,
     this.note,
+    this.beneficiary,
     this.createdAt,
   });
 
@@ -23,6 +25,7 @@ class Expense {
     'category': category,
     'date': _formatDate(date),
     'note': note,
+    'beneficiary': beneficiary,
   };
 
   factory Expense.fromMap(Map<String, dynamic> map, String id) => Expense(
@@ -32,6 +35,7 @@ class Expense {
     category: map['category'] ?? 'Other',
     date: DateTime.parse(map['date'] ?? DateTime.now().toIso8601String()),
     note: map['note'],
+    beneficiary: map['beneficiary'],
     createdAt: map['created_at'] != null
         ? DateTime.parse(map['created_at'].toString())
         : null,
@@ -44,6 +48,7 @@ class Expense {
     'category': category,
     'date': _formatDate(date),
     'note': note,
+    'beneficiary': beneficiary,
   };
 
   static String _formatDate(DateTime dt) =>
@@ -56,6 +61,7 @@ class Expense {
     category: json['category'] ?? 'Other',
     date: json['date'] is String ? DateTime.parse(json['date']) : DateTime.now(),
     note: json['note'],
+    beneficiary: json['beneficiary'],
     createdAt: json['created_at'] != null
         ? DateTime.parse(json['created_at'].toString())
         : null,
